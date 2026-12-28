@@ -38,7 +38,7 @@ const parkNfcMap: Record<string, { name: string, image: string, imageClass?: str
 };
 
 // Parques distintos que hay que escanear para el certificado
-const RETO_META = 5;
+const RETO_META = 4;
 
 function readVisited(): string[] {
   try {
