@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
+import { filterParks } from '@/utils/parks';
 import { Park, parks } from '@/data/parks';
 
 interface ArchiveViewProps {
@@ -11,9 +12,7 @@ import { ScrambleText } from './ScrambleText';
 export default function ArchiveView({ onParkSelect, onClose }: ArchiveViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
 
-  const filteredParks = parks.filter(park => 
-    park.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredParks = filterParks(parks, searchQuery);
 
   return (
     <div className="w-full min-h-screen bg-white flex flex-col items-center overflow-x-hidden font-andale text-black">

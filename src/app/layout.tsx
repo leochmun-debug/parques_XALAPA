@@ -10,12 +10,13 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://parques-xalapa.vercel.app"),
   title: "Parques Xalapa",
   description: "Oferta de parques en Xalapa",
   openGraph: {
     title: "Parques Xalapa",
     description: "Oferta de parques y áreas verdes en Xalapa",
-    url: "https://parquesxalapa.vercel.app", // Adjust if the domain is different
+    url: "https://parques-xalapa.vercel.app",
     images: [
       {
         url: "/og_image.jpg",
@@ -36,9 +37,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
-      <head>
-        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossOrigin="" />
-      </head>
       <body className="min-h-full flex flex-col font-andale bg-white text-black antialiased">
         <NoiseOverlay />
         {children}

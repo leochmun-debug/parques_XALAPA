@@ -12,7 +12,11 @@ import { Park, parks } from '@/data/parks';
 import { calculateHaversineDistance } from '@/utils/distance';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import { motion } from 'motion/react';
+import { useIsDesktop } from '@/hooks/useIsDesktop';
+import { walkRadius } from '@/utils/parks';
+import DesktopHome from '@/components/desktop/DesktopHome';
+import DesktopArchive from '@/components/desktop/DesktopArchive';
+import DesktopPark from '@/components/desktop/DesktopPark';
 
 const Map = dynamic(() => import('@/components/Map'), { ssr: false });
 
@@ -33,40 +37,36 @@ const parkNfcMap: Record<string, { name: string, image: string, imageClass?: str
   macuiltepetl: { name: 'MACUILTÉPETL', image: '/macuiltepetl_NFC.png' },
 };
 
+// Parques distintos que hay que escanear para el certificado
+const RETO_META = 5;
+
+function readVisited(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem('visited_parks') || '[]');
+    return Array.isArray(v) ? v.filter((id): id is string => typeof id === 'string' && id in parkNfcMap) : [];
+  } catch {
+    return [];
+  }
+}
+
 function NfcWelcomeView({ 
   parkId, 
   challenge, 
   visitedParks,
-  isNewVisit,
   onDismiss,
   onClaimCertificate
 }: { 
   parkId: string; 
   challenge: string; 
   visitedParks: string[];
-  isNewVisit: boolean;
   onDismiss: () => void; 
   onClaimCertificate: () => void;
 }) {
-  const parkData = parkNfcMap[parkId] || { name: parkId.toUpperCase(), image: '/placeholder.jpg' };
+  const parkData = parkNfcMap[parkId];
+  const completed = visitedParks.length >= RETO_META;
 
-  // Calculate trees to show. If it's a new visit, start with 1 less tree to animate it in.
-  const initialCount = isNewVisit ? Math.max(0, visitedParks.length - 1) : visitedParks.length;
-  const [displayedCount, setDisplayedCount] = useState(initialCount);
-
-  useEffect(() => {
-    if (isNewVisit && displayedCount < visitedParks.length) {
-      const timer = setTimeout(() => {
-        setDisplayedCount(visitedParks.length);
-      }, 600); // 600ms delay before filling
-      return () => clearTimeout(timer);
-    }
-  }, [isNewVisit, displayedCount, visitedParks.length]);
-
-  // Parse challenge text
-  const challengeLines = challenge.toLowerCase().includes('ecológico') 
-    ? challenge.replace('ecológico', '<br/>ecológico')
-    : challenge;
+  // El reto llega por la dirección de la etiqueta: se muestra como texto, nunca como HTML
+  const corte = challenge.toLowerCase().indexOf('ecológico');
 
   return (
     <div className="w-full min-h-screen bg-[#f4f4f4] flex flex-col justify-start text-left font-andale pb-12">
@@ -104,9 +104,9 @@ function NfcWelcomeView({
       {/* Challenge Section */}
       <div className="w-full px-6 mt-10 flex flex-col items-start text-left">
         <h2 
-          className="font-helvetica font-bold text-4xl text-[#1b7340] lowercase leading-none tracking-tight"
-          dangerouslySetInnerHTML={{ __html: challengeLines }}
-        />
+          className="font-helvetica font-bold text-4xl text-[#1b7340] lowercase leading-none tracking-tight">
+          {corte > 0 ? <>{challenge.slice(0, corte)}<br />{challenge.slice(corte)}</> : challenge}
+        </h2>
         
         <p className="font-helvetica font-medium text-[#1b7340] text-[1.15rem] lowercase mt-6 leading-snug pr-4">
           registra tu recorrido en las áreas verdes marcadas para validar tu permanencia y desbloquear beneficios municipales.
@@ -117,17 +117,17 @@ function NfcWelcomeView({
         </p>
         
         <p className="font-['Andale_Mono'] text-[#1b7340] font-bold text-[12pt] mt-12 text-center w-full uppercase">
-          {displayedCount < 5 ? "escanea 5 parques para obtener tu recompensa" : "¡has completado el reto ecológico!"}
+          {completed ? "¡has completado el reto ecológico!" : `escanea ${RETO_META} parques para obtener tu recompensa`}
         </p>
       </div>
 
       {/* Action Button */}
       <div className="w-full px-6 mt-16 mb-8">
         <button 
-          onClick={displayedCount === 5 ? onClaimCertificate : onDismiss}
+          onClick={completed ? onClaimCertificate : onDismiss}
           className="w-full bg-transparent border-2 border-black font-['Andale_Mono'] font-bold text-[11pt] uppercase py-4 transition-opacity duration-200 hover:opacity-70 active:opacity-40"
         >
-          {displayedCount === 5 ? "RECLAMAR CERTIFICADO" : "ingresar al portal principal"}
+          {completed ? "RECLAMAR CERTIFICADO" : "ingresar al portal principal"}
         </button>
       </div>
     </div>
@@ -139,31 +139,25 @@ export default function Home() {
   const [previousView, setPreviousView] = useState<'dashboard' | 'archive'>('dashboard');
   const [selectedPark, setSelectedPark] = useState<Park | null>(null);
   const [userLocation, setUserLocation] = useState<LocationCoords | null>(null);
-  const [nfcParams, setNfcParams] = useState<{ parkId: string, challenge: string, visitedParks: string[], isNewVisit: boolean } | null>(null);
+  const [nfcParams, setNfcParams] = useState<{ parkId: string, challenge: string, visitedParks: string[] } | null>(null);
   
-  // State for the desktop Hero Image preview
-  const [hoveredPark, setHoveredPark] = useState<Park | null>(null);
+  const isDesktop = useIsDesktop();
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const parkId = params.get('park_id');
       const challenge = params.get('challenge');
-      if (parkId && challenge) {
-        // Track visited parks
-        const stored = localStorage.getItem('visited_parks');
-        const visited: string[] = stored ? JSON.parse(stored) : [];
-        let isNew = false;
+      if (parkId && challenge && parkId in parkNfcMap) {
+        // Solo cuentan los parques con etiqueta, una vez cada uno
+        const visited = readVisited();
         if (!visited.includes(parkId)) {
           visited.push(parkId);
-          localStorage.setItem('visited_parks', JSON.stringify(visited));
-          isNew = true;
+          try { localStorage.setItem('visited_parks', JSON.stringify(visited)); } catch { /* modo privado */ }
         }
 
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setNfcParams({ parkId, challenge, visitedParks: visited, isNewVisit: isNew });
-        
-        // Always show the NFC welcome view first now so the animation can play!
+        setNfcParams({ parkId, challenge, visitedParks: visited });
         setActiveView('nfc');
       }
     }
@@ -192,32 +186,19 @@ export default function Home() {
     setActiveView(previousView);
   };
 
-  const handleHeaderNav = (view: 'inicio' | 'mapa' | 'archivo' | 'galeria' | 'nfc_simulator') => {
+  const handleHeaderNav = (view: 'inicio' | 'mapa' | 'archivo' | 'galeria') => {
     if (view === 'archivo') {
       setActiveView('archive');
-    } else if (view === 'nfc_simulator') {
-      const simParkId = 'juarez';
-      const stored = localStorage.getItem('visited_parks');
-      const visited: string[] = stored ? JSON.parse(stored) : [];
-      let isNew = false;
-      if (!visited.includes(simParkId)) {
-        visited.push(simParkId);
-        localStorage.setItem('visited_parks', JSON.stringify(visited));
-        isNew = true;
-      }
-      setNfcParams({ parkId: simParkId, challenge: '¡reto ecológico activado!', visitedParks: visited, isNewVisit: isNew });
-      
-      setActiveView('nfc');
     } else {
       setActiveView('dashboard');
       setTimeout(() => {
         if (view === 'inicio') {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         } else if (view === 'mapa') {
-          const mapEl = document.getElementById('map-container');
+          const mapEl = document.getElementById(isDesktop ? 'd-mapa' : 'map-container');
           if (mapEl) mapEl.scrollIntoView({ behavior: 'smooth' });
         } else if (view === 'galeria') {
-          const galEl = document.getElementById('gallery-section');
+          const galEl = document.getElementById(isDesktop ? 'd-galeria' : 'gallery-section');
           if (galEl) galEl.scrollIntoView({ behavior: 'smooth' });
         }
       }, 100);
@@ -225,36 +206,54 @@ export default function Home() {
   };
 
   if (activeView === 'certificate') {
-    const visited = typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('visited_parks') || '[]') : [];
-    return <CertificateModal visitedParks={visited} onDismiss={() => setActiveView('dashboard')} />;
+    return <CertificateModal visitedParks={readVisited()} onDismiss={() => setActiveView('dashboard')} />;
   }
 
   if (activeView === 'nfc' && nfcParams) {
     return (
-      <NfcWelcomeView 
-        parkId={nfcParams.parkId} 
-        challenge={nfcParams.challenge} 
-        visitedParks={nfcParams.visitedParks}
-        isNewVisit={nfcParams.isNewVisit}
-        onDismiss={() => setActiveView('dashboard')} 
-        onClaimCertificate={() => setActiveView('certificate')}
-      />
+      <div className="w-full bg-[#f4f4f4]">
+        <div className="w-full lg:max-w-md lg:mx-auto">
+          <NfcWelcomeView 
+            parkId={nfcParams.parkId} 
+            challenge={nfcParams.challenge} 
+            visitedParks={nfcParams.visitedParks}
+            onDismiss={() => setActiveView('dashboard')} 
+            onClaimCertificate={() => setActiveView('certificate')}
+          />
+        </div>
+      </div>
     );
   }
 
-  if (activeView === 'archive') {
+  if (activeView === 'archive' && !isDesktop) {
     return <ArchiveView onParkSelect={(park) => handleOpenModal(park, 'archive')} onClose={() => setActiveView('dashboard')} />;
   }
 
-  if (activeView === 'modal' && selectedPark) {
+  if (activeView === 'modal' && selectedPark && !isDesktop) {
     return <ParkModal park={selectedPark} onClose={handleCloseModal} />;
   }
 
-  // Use the first park as default for the hero image if none hovered
-  const previewPark = hoveredPark || displayParks[0];
-
+  // El servidor no sabe el tamaño de pantalla: manda las dos versiones y CSS muestra una.
+  // En cuanto el navegador lo sabe, la otra se desmonta.
   return (
-    <main className="w-full flex flex-col items-center overflow-x-hidden min-h-screen font-andale text-black">
+    <>
+    {isDesktop !== false && (
+      <div className="hidden lg:block w-full">
+        <DesktopHome
+          parks={displayParks}
+          userLocation={userLocation}
+          showMap={isDesktop === true}
+          hidden={activeView !== 'dashboard'}
+          onLocationFound={setUserLocation}
+          onParkOpen={(park) => handleOpenModal(park, 'dashboard')}
+          onNavigate={handleHeaderNav}
+        />
+        {activeView === 'archive' && <DesktopArchive onParkSelect={(park) => handleOpenModal(park, 'archive')} onClose={() => setActiveView('dashboard')} onNavigate={handleHeaderNav} />}
+        {activeView === 'modal' && selectedPark && <DesktopPark key={selectedPark.id} park={selectedPark} onClose={handleCloseModal} onNavigate={handleHeaderNav} />}
+      </div>
+    )}
+    {isDesktop !== true && (
+    <main className="lg:hidden w-full flex flex-col items-center overflow-x-hidden min-h-screen font-andale text-black">
       <div className="w-full max-w-md mx-auto relative flex flex-col items-start justify-start text-left">
         
         <Header onNavigate={handleHeaderNav} />
@@ -295,7 +294,7 @@ export default function Home() {
           </div>
         )}
 
-        <Map userLocation={userLocation} parks={displayParks} />
+        <Map userLocation={userLocation} parks={displayParks} walkRadiusM={walkRadius(15)} />
 
         {/* Archive Gateway Button */}
         <div className="w-full px-4 mt-8 mb-8">
@@ -323,5 +322,7 @@ export default function Home() {
 
       </div>
     </main>
+    )}
+    </>
   );
 }

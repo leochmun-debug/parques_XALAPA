@@ -350,7 +350,7 @@ export const parks: Park[] = [
     "lat": 19.520157,
     "lng": -96.943083,
     "images": [
-      "/final_photos_to_use/PARQUE_ECOLÓGICO_EL HAYA.jpg"
+      "/final_photos_to_use/PARQUE_ECOLOGICO_EL_HAYA.jpg"
     ],
     "uso_general": "Público",
     "infraestructura": "Básica",
@@ -368,7 +368,7 @@ export const parks: Park[] = [
     "lat": 19.522518,
     "lng": -96.927727,
     "images": [
-      "/final_photos_to_use/PARQUE_MARIA ENRIQUETA_CAMARILLO.jpg"
+      "/final_photos_to_use/PARQUE_MARIA_ENRIQUETA_CAMARILLO.jpg"
     ],
     "uso_general": "Público",
     "infraestructura": "Básica",
@@ -404,7 +404,7 @@ export const parks: Park[] = [
     "lat": 19.523299,
     "lng": -96.934741,
     "images": [
-      "/final_photos_to_use/PARQUE_CONSUELO_SUÁREZ.jpg"
+      "/final_photos_to_use/PARQUE_CONSUELO_SUAREZ.jpg"
     ],
     "uso_general": "Público",
     "infraestructura": "Básica",
@@ -458,7 +458,7 @@ export const parks: Park[] = [
     "lat": 19.52556,
     "lng": -96.882003,
     "images": [
-      "/final_photos_to_use/PARQUE_LA_SEÑORÍA.jpg"
+      "/final_photos_to_use/PARQUE_LA_SENORIA.jpg"
     ],
     "uso_general": "Público",
     "infraestructura": "Básica",
@@ -746,7 +746,7 @@ export const parks: Park[] = [
     "lat": 19.537754,
     "lng": -96.902239,
     "images": [
-      "/final_photos_to_use/PARQUE_LÁZARO_CARDENAS_1.jpg"
+      "/final_photos_to_use/PARQUE_LAZARO_CARDENAS_1.jpg"
     ],
     "uso_general": "Público",
     "infraestructura": "Básica",
@@ -998,7 +998,7 @@ export const parks: Park[] = [
     "lat": 19.545812,
     "lng": -96.916078,
     "images": [
-      "/final_photos_to_use/PARQUE_CUEVA_DE_LA_ORQUÍDEA.jpg"
+      "/final_photos_to_use/PARQUE_CUEVA_DE_LA_ORQUIDEA.jpg"
     ],
     "uso_general": "Público",
     "infraestructura": "Básica",
@@ -1052,7 +1052,7 @@ export const parks: Park[] = [
     "lat": 19.547095,
     "lng": -96.920377,
     "images": [
-      "/final_photos_to_use/PARQUE_ECOLÓGICO_MACUILTEPETL.jpg"
+      "/final_photos_to_use/PARQUE_ECOLOGICO_MACUILTEPETL.jpg"
     ],
     "uso_general": "Público",
     "infraestructura": "Básica",
@@ -1160,7 +1160,7 @@ export const parks: Park[] = [
     "lat": 19.550859,
     "lng": -96.909298,
     "images": [
-      "/final_photos_to_use/PARQUE_LA_ESTACIÓN.jpg"
+      "/final_photos_to_use/PARQUE_LA_ESTACION.jpg"
     ],
     "uso_general": "Público",
     "infraestructura": "Básica",
@@ -1556,7 +1556,7 @@ export const parks: Park[] = [
     "lat": 19.574942,
     "lng": -96.921512,
     "images": [
-      "/final_photos_to_use/PARQUE_CIRCUITO_TEODORO _A_DEHESA.jpg"
+      "/final_photos_to_use/PARQUE_CIRCUITO_TEODORO__A_DEHESA.jpg"
     ],
     "uso_general": "Público",
     "infraestructura": "Básica",
@@ -1574,7 +1574,7 @@ export const parks: Park[] = [
     "lat": 19.578867,
     "lng": -96.92252,
     "images": [
-      "/final_photos_to_use/PARQUE_LINEAL_QUETZALAPAN_SEDEÑO.jpg"
+      "/final_photos_to_use/PARQUE_LINEAL_QUETZALAPAN_SEDENO.jpg"
     ],
     "uso_general": "Público",
     "infraestructura": "Básica",

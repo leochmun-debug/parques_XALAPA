@@ -2,6 +2,7 @@ import React from 'react';
 import Image from 'next/image';
 import { Park } from '@/data/parks';
 import { ScrambleText } from './ScrambleText';
+import { parkFacts } from '@/utils/parks';
 
 interface ParkModalProps {
   park: Park | null;
@@ -65,35 +66,12 @@ export default function ParkModal({ park, onClose }: ParkModalProps) {
 
         {/* Right Side: Data Sheet */}
         <div className="w-full lg:w-1/2 px-4 lg:px-0 flex flex-col space-y-4 lg:mt-12">
-          <div className="flex flex-col">
-            <span className="font-bold">Horario de apertura:</span>
-            <ScrambleText text={park.horario} />
-          </div>
-          
-          <div className="flex flex-col">
-            <span className="font-bold">Uso general del parque:</span>
-            <ScrambleText text={park.uso_general || "No disponible"} />
-          </div>
-          
-          <div className="flex flex-col">
-            <span className="font-bold">Infraestructura presente:</span>
-            <ScrambleText text={park.infraestructura || "No disponible"} />
-          </div>
-          
-          <div className="flex flex-col">
-            <span className="font-bold">Año de inauguración:</span>
-            <ScrambleText text={park.año_inauguracion || "Desconocido"} />
-          </div>
-          
-          <div className="flex flex-col">
-            <span className="font-bold">Estado general del inmueble:</span>
-            <ScrambleText text={park.estado_general || "Sin evaluación reciente"} />
-          </div>
-          
-          <div className="flex flex-col">
-            <span className="font-bold">Última rehabilitación:</span>
-            <ScrambleText text={park.ultima_rehabilitacion || "No registrada"} />
-          </div>
+          {parkFacts(park).map(({ label, value }) => (
+            <div key={label} className="flex flex-col">
+              <span className="font-bold">{label}</span>
+              <ScrambleText text={value} />
+            </div>
+          ))}
         </div>
 
       </div>

@@ -1,19 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import React, { useEffect } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, Circle, ZoomControl, useMap } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import Image from 'next/image';
 import { ParkWithDistance } from '@/app/page';
 import { LocationCoords } from './LocationSearch';
-
-// Fix for default Leaflet icon paths in Next.js
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-});
 
 const redDotIcon = L.divIcon({
   className: 'custom-red-dot',
@@ -30,50 +23,59 @@ const userDotIcon = L.divIcon({
 });
 
 // Component to recenter map when user location changes
-function RecenterMap({ location }: { location: LocationCoords | null }) {
+function RecenterMap({ location, radius }: { location: LocationCoords | null; radius?: number }) {
   const map = useMap();
   useEffect(() => {
     if (location) {
-      map.setView([location.lat, location.lng], 14, { animate: true });
+      if (radius) map.fitBounds(L.latLng(location.lat, location.lng).toBounds(radius * 2.15), { animate: true });
+      else map.setView([location.lat, location.lng], 14, { animate: true });
     }
-  }, [location, map]);
+  }, [location, radius, map]);
   return null;
 }
 
 interface MapProps {
   userLocation: LocationCoords | null;
   parks: ParkWithDistance[];
+  /** Radio caminable en metros alrededor del usuario */
+  walkRadiusM?: number;
+  /** Escritorio: ocupa el alto de su contenedor, con botones de zoom y sin atrapar el scroll de la página */
+  desktop?: boolean;
+  onParkOpen?: (park: ParkWithDistance) => void;
 }
 
-export default function Map({ userLocation, parks }: MapProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    return <div className="w-full h-[450px] bg-gray-200" />;
-  }
+// Se carga con ssr: false, así que aquí siempre hay navegador
+export default function Map({ userLocation, parks, walkRadiusM, desktop, onParkOpen }: MapProps) {
 
   // Centrado inicial en Xalapa si no hay userLocation
   const defaultCenter: [number, number] = [19.5312, -96.9159];
 
   return (
-    <section className="w-full h-[450px] bg-gray-200 relative z-0" id="map-container">
+    <section className={`w-full ${desktop ? 'h-full' : 'h-[450px]'} bg-gray-200 relative z-0`} id={desktop ? undefined : 'map-container'}>
       <MapContainer 
         center={defaultCenter} 
         zoom={14} 
         zoomControl={false}
+        scrollWheelZoom={!desktop}
         className="w-full h-full"
       >
-        <RecenterMap location={userLocation} />
+        {desktop && <ZoomControl position="bottomright" />}
+        <RecenterMap location={userLocation} radius={walkRadiusM} />
         <TileLayer
           attribution='&copy; OpenStreetMap contributors &copy; CARTO'
           url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
           maxZoom={20}
         />
         
+        {userLocation && walkRadiusM && (
+          <Circle
+            center={[userLocation.lat, userLocation.lng]}
+            radius={walkRadiusM}
+            interactive={false}
+            pathOptions={{ color: '#000000', weight: 1, dashArray: '4 5', fillColor: '#2563eb', fillOpacity: 0.07 }}
+          />
+        )}
+
         {userLocation && (
           <Marker position={[userLocation.lat, userLocation.lng]} icon={userDotIcon}>
             <Popup>Tu ubicación ({userLocation.address})</Popup>
@@ -107,6 +109,15 @@ export default function Map({ userLocation, parks }: MapProps) {
                     >
                       Abrir en Google Maps
                     </a>
+                    {onParkOpen && (
+                      <button
+                        type="button"
+                        onClick={() => onParkOpen(park)}
+                        className="block w-full mt-2 border border-black bg-white text-black font-helvetica font-bold uppercase text-[10px] px-3 py-1.5 hover:bg-black hover:!text-white transition-colors text-center cursor-pointer"
+                      >
+                        Ver ficha
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
