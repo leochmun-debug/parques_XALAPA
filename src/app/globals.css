@@ -56,6 +56,11 @@ body {
   font-family: 'Andale Mono', monospace !important;
 }
 
+/* Fondo de respaldo del mapa */
+.mapa-gris {
+  filter: grayscale(1) contrast(0.75) brightness(1.2);
+}
+
 /* Custom DivIcon for Map Marker */
 .custom-red-dot {
   background-color: #ff0000;

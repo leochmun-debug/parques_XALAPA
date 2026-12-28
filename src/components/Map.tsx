@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Circle, ZoomControl, useMap } from 'react-leaflet';
+import { MapContainer, Marker, Popup, Circle, ZoomControl, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import L from 'leaflet';
+import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
 import Image from 'next/image';
 import { ParkWithDistance } from '@/app/page';
 import { LocationCoords } from './LocationSearch';
@@ -34,6 +36,30 @@ function RecenterMap({ location, radius }: { location: LocationCoords | null; ra
   return null;
 }
 
+const ATRIBUCION = '<a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>';
+
+/**
+ * Fondo gris del mapa. OpenFreeMap no pide clave; CARTO, que se usaba antes, la exige desde 2026
+ * y sin ella pone una marca de agua. Si el navegador no tiene WebGL, usa OpenStreetMap en grises.
+ */
+function Basemap() {
+  const map = useMap();
+  useEffect(() => {
+    let layer: L.Layer;
+    try {
+      layer = maplibreGL({ style: 'https://tiles.openfreemap.org/styles/positron', attributionControl: { customAttribution: ATRIBUCION } }).addTo(map);
+    } catch {
+      layer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        className: 'mapa-gris',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      }).addTo(map);
+    }
+    return () => { layer.remove(); };
+  }, [map]);
+  return null;
+}
+
 interface MapProps {
   userLocation: LocationCoords | null;
   parks: ParkWithDistance[];
@@ -57,15 +83,12 @@ export default function Map({ userLocation, parks, walkRadiusM, desktop, onParkO
         zoom={14} 
         zoomControl={false}
         scrollWheelZoom={!desktop}
+        maxZoom={19}
         className="w-full h-full"
       >
         {desktop && <ZoomControl position="bottomright" />}
         <RecenterMap location={userLocation} radius={walkRadiusM} />
-        <TileLayer
-          attribution='&copy; OpenStreetMap contributors &copy; CARTO'
-          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-          maxZoom={20}
-        />
+        <Basemap />
         
         {userLocation && walkRadiusM && (
           <Circle
